@@ -2514,14 +2514,31 @@ function CBinaryFileWriter()
                     break;
                 }
             }
+
+            var nTransparency = (trans * 100000 / 255) >> 0;
             if (-1 != nIndex)
             {
-                --_len;
-                mods.splice(nIndex, 1);
+                // Combine the fill opacity with the color's own alpha instead of
+                // replacing it, so per-gradient-stop transparency is not lost.
+                mods[nIndex].val = (mods[nIndex].val * nTransparency / 100000) >> 0;
             }
-
-            mods[_len] = new AscFormat.CColorMod("alpha", (trans * 100000 / 255) >> 0);
+            else if (nTransparency < 100000)
+            {
+                mods[_len] = new AscFormat.CColorMod("alpha", nTransparency);
+            }
         }
+    };
+
+    // Return a copy with the fill transparency applied, leaving the model color intact.
+    this.GetColorWithTransparency = function(color, trans)
+    {
+        if (!color || trans == null)
+        {
+            return color;
+        }
+        var _color = color.createDuplicate();
+        oThis.CorrectUniColorAlpha(_color, trans);
+        return _color;
     };
 
     this.WriteEffectDag = function(oEffect)
@@ -3016,9 +3033,7 @@ function CBinaryFileWriter()
                     oThis.WriteUChar(g_nodeAttributeEnd);
 
                     // apply transparency
-                    oThis.CorrectUniColorAlpha(fill.colors[i].color, trans);
-
-                    oThis.WriteRecord1(0, fill.colors[i].color, oThis.WriteUniColor);
+                    oThis.WriteRecord1(0, oThis.GetColorWithTransparency(fill.colors[i].color, trans), oThis.WriteUniColor);
 
                     oThis.EndRecord();
                 }
@@ -3053,11 +3068,8 @@ function CBinaryFileWriter()
                 oThis._WriteLimit2(0, fill.ftype);
                 oThis.WriteUChar(g_nodeAttributeEnd);
 
-                oThis.CorrectUniColorAlpha(fill.fgClr, trans);
-                oThis.CorrectUniColorAlpha(fill.bgClr, trans);
-
-                oThis.WriteRecord2(0, fill.fgClr, oThis.WriteUniColor);
-                oThis.WriteRecord2(1, fill.bgClr, oThis.WriteUniColor);
+                oThis.WriteRecord2(0, oThis.GetColorWithTransparency(fill.fgClr, trans), oThis.WriteUniColor);
+                oThis.WriteRecord2(1, oThis.GetColorWithTransparency(fill.bgClr, trans), oThis.WriteUniColor);
 
                 oThis.EndRecord();
                 break;
@@ -3125,10 +3137,7 @@ function CBinaryFileWriter()
             {
                 oThis.StartRecord(c_oAscFill.FILL_TYPE_SOLID);
 
-                if(fill.color){
-                    oThis.CorrectUniColorAlpha(fill.color, trans);
-                }
-                oThis.WriteRecord1(0, fill.color, oThis.WriteUniColor);
+                oThis.WriteRecord1(0, oThis.GetColorWithTransparency(fill.color, trans), oThis.WriteUniColor);
                 oThis.EndRecord();
                 break;
             }
