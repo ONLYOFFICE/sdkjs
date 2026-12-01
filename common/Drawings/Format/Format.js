@@ -3150,6 +3150,7 @@
 				this.RGBA.R = this.color.RGBA.R;
 				this.RGBA.G = this.color.RGBA.G;
 				this.RGBA.B = this.color.RGBA.B;
+				this.RGBA.A = this.color.RGBA.A;
 				if (this.Mods)
 					this.Mods.Apply(this.RGBA);
 			}
@@ -3412,9 +3413,8 @@
 			return _ret;
 		};
 		CUniColor.prototype.getCSSColor = function (transparent) {
-			if (transparent != null) {
-				return this.getCSSWithTransparent(1);
-			}
+			// Gradient stop alpha is stored per stop; a global fill transparency (if any)
+			// is applied by the caller through globalAlpha, so always honor RGBA.A here.
 			return this.getCSSWithTransparent(this.RGBA.A / 255);
 		};
 		CUniColor.prototype.getCSSValue = function (r, g, b, a) {
@@ -16737,43 +16737,13 @@
 				case c_oAscFill.FILL_TYPE_GRAD: {
 					ret.type = c_oAscFill.FILL_TYPE_GRAD;
 					ret.fill = new Asc.asc_CFillGrad();
-					var bCheckTransparent = true, nLastTransparent = null, nLastTempTransparent, j, aMods;
 					for (var i = 0; i < _fill.colors.length; i++) {
 						if (0 == i) {
 							ret.fill.Colors = [];
 							ret.fill.Positions = [];
 						}
-						if (bCheckTransparent) {
-							if (_fill.colors[i].color.Mods) {
-								aMods = _fill.colors[i].color.Mods.Mods;
-								nLastTempTransparent = null;
-								for (j = 0; j < aMods.length; ++j) {
-									if (aMods[j].name === "alpha") {
-										if (nLastTempTransparent === null) {
-											nLastTempTransparent = aMods[j].val;
-											if (nLastTransparent === null) {
-												nLastTransparent = nLastTempTransparent;
-											} else {
-												if (nLastTransparent !== nLastTempTransparent) {
-													bCheckTransparent = false;
-													break;
-												}
-											}
-										} else {
-											bCheckTransparent = false;
-											break;
-										}
-									}
-								}
-							} else {
-								bCheckTransparent = false;
-							}
-						}
 						ret.fill.Colors.push(CreateAscColor(_fill.colors[i].color));
 						ret.fill.Positions.push(_fill.colors[i].pos);
-					}
-					if (bCheckTransparent && nLastTransparent !== null) {
-						ret.transparent = (nLastTransparent / 100000) * 255;
 					}
 
 					if (_fill.lin) {
@@ -17307,6 +17277,25 @@
 			return Unifill;
 		}
 
+		// Store color alpha as an "alpha" color mod. Unlike CUniColor.RGBA.A, the
+		// mod list is written to the binary format, so this keeps per-gradient-stop
+		// transparency when the document is saved and reopened (e.g. as .pptx).
+		function setColorAlphaMod(unicolor, alpha) {
+			if (!unicolor)
+				return;
+			if (unicolor.Mods && unicolor.Mods.Mods) {
+				for (var i = unicolor.Mods.Mods.length - 1; i >= 0; i--) {
+					if (unicolor.Mods.Mods[i].name === "alpha")
+						unicolor.Mods.Mods.splice(i, 1);
+				}
+			}
+			if (!isRealNumber(alpha) || alpha >= 255)
+				return;
+			if (!unicolor.Mods)
+				unicolor.setMods(new CColorModifiers());
+			unicolor.Mods.addMod("alpha", Math.round(alpha / 255 * 100000));
+		}
+
 		function CorrectUniColor(asc_color, unicolor, flag) {
 			if (null == asc_color)
 				return unicolor;
@@ -17377,6 +17366,13 @@
 						ret.Mods.Mods = __mods;
 					}
 
+					// Per-gradient-stop transparency: encode the alpha as a color
+					// mod so that it survives the binary save/reload round-trip.
+					setColorAlphaMod(ret, asc_color.a);
+					// Force the color/mods to be re-applied on the next check so that
+					// per-stop alpha changes are picked up by the renderer.
+					ret.color.RGBA.needRecalc = true;
+
 					break;
 				}
 				default: {
@@ -17390,6 +17386,11 @@
 
 					if (ret.Mods && ret.Mods.Mods.length !== 0)
 						ret.Mods.Mods.splice(0, ret.Mods.Mods.length);
+					// Per-gradient-stop transparency: RGBA.A is not part of the
+					// binary format, so persist the alpha as a color mod.
+					setColorAlphaMod(ret, asc_color.a);
+					// Newly applied colors must be re-synced into CUniColor.RGBA by check().
+					ret.color.RGBA.needRecalc = true;
 				}
 			}
 			return ret;
