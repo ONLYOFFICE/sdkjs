@@ -165,6 +165,32 @@
 		GRAPHEMES[++GRAPHEME_INDEX] = arrBuffer;
 		return GRAPHEME_INDEX;
 	}
+	function GetCodePointsKey(codePoints)
+	{
+		let key = "";
+		for (let index = 0, count = codePoints.getCount(); index < count; ++index)
+			key += codePoints.get(index) + ",";
+		return key;
+	}
+	function IsSameCodePoints(grapheme, codePoints)
+	{
+		// Compare with what FillCodePoints stores: the extra code points go to the first glyph,
+		// glyphs without a code point get a space.
+		let glyphCount = grapheme[2];
+		let count      = codePoints.getCount();
+		let stored     = grapheme[8];
+		for (let index = 1, pos = 14; index < glyphCount; ++index, pos += 6)
+			stored = stored.concat(grapheme[pos]);
+		if (stored.length !== Math.max(count, glyphCount))
+			return false;
+
+		for (let index = 0; index < stored.length; ++index)
+		{
+			if (stored[index] !== (index < count ? codePoints.get(index) : 0x20))
+				return false;
+		}
+		return true;
+	}
 	function GetGrapheme(codePoints)
 	{
 		let nFontId = GRAPHEME_BUFFER[0];
@@ -190,26 +216,23 @@
 		{
 			result.Grapheme = GetGraphemeIndex(codePoints);
 		}
-		else if (codePoints && 1 === codePoints.getCount())
+		else if (codePoints && codePoints.getCount() > 0 && !IsSameCodePoints(GRAPHEMES[result.Grapheme], codePoints))
 		{
 			// The cache key is the glyph ids only, but the code points stored with
 			// the grapheme are what tg() reports and what the PDF writer encodes.
 			// One glyph can be reached from different code points: in a PDF subset
 			// font without a cmap, a space shaped by unicode resolves to GID 0x20,
-			// which is a letter of the subset. Reusing that grapheme for the letter
-			// made the saved PDF write a space instead of the letter.
-			let codePoint = codePoints.get(0);
-			let stored    = GRAPHEMES[result.Grapheme][8];
-			if (1 !== stored.length || codePoint !== stored[0])
-			{
-				if (!result.ByCodePoint)
-					result.ByCodePoint = {};
+			// which is a letter of the subset; a ligature glyph ("ti") carries several
+			// code points, and the same glyph can also stand for its first letter only.
+			// Reusing the cached grapheme wrote the wrong letters into the saved PDF.
+			let key = GetCodePointsKey(codePoints);
+			if (!result.ByCodePoints)
+				result.ByCodePoints = {};
 
-				if (!result.ByCodePoint[codePoint])
-					result.ByCodePoint[codePoint] = GetGraphemeIndex(codePoints);
+			if (!result.ByCodePoints[key])
+				result.ByCodePoints[key] = GetGraphemeIndex(codePoints);
 
-				return result.ByCodePoint[codePoint];
-			}
+			return result.ByCodePoints[key];
 		}
 		// else if (!CompareGraphemes(result.Buffer))
 		// 	return GetGraphemeIndex(codePoints);
