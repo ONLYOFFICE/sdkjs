@@ -335,6 +335,13 @@
 
         AscCommon.History.Add(new CChangesPDFDocumentAnnotsContent(this, nPos, [oAnnot], true));
 		
+		// RemoveAnnot marks the annot deleted. Moving an annot to another page removes it
+		// from the old page and adds the same object here, and a deleted shape skips
+		// recalculation, so its bounds stay on the old page and it can't be hit any more.
+		if (oAnnot.bDeleted) {
+			oAnnot.setBDeleted(false);
+		}
+
 		let oDoc = Asc.editor.getPDFDoc();
 		oDoc.CheckComment(oAnnot);
 		oAnnot.AddToRedraw();
