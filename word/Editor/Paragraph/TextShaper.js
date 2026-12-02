@@ -154,7 +154,7 @@
 			if (oItem.IsPdfText())
 			{
 				this.FlushWord();
-				this.private_HandlePdfText(oItem);
+				this.private_HandlePdfText(oItem, oRun, nPos);
 			}
 			else if (!oItem.IsText())
 			{
@@ -254,14 +254,48 @@
 		let nSpace    = AscCommon.g_oTextMeasurer.GetGraphemeByUnicode(0x0020, oFontInfo.Name, oFontInfo.Style);
 		this.private_HandleItem(oItem, nGrapheme, AscFonts.GetGraphemeWidth(nSpace), oFontInfo.Size, AscWord.fontslot_ASCII, false, false, false);
 	};
-	CParagraphTextShaper.prototype.private_HandlePdfText = function(item)
+	CParagraphTextShaper.prototype.private_HandlePdfText = function(item, run, pos)
 	{
 		let fontInfo = this.TextPr.GetFontInfo(AscWord.fontslot_ASCII);
 		let gid = item.GetGid();
 		
+		// One PDF glyph can stand for several letters (a "ti" ligature whose ToUnicode is "ti").
+		// The first letter carries the glyph, the next ones come with gid -1 and draw nothing.
+		if (gid < 0)
+		{
+			if (IsLigatureContinue(run, pos))
+			{
+				item.SetGrapheme(AscFonts.NO_GRAPHEME);
+				item.SetMetrics(fontInfo.Size, AscWord.fontslot_ASCII, this.TextPr);
+				item.SetWidth(0, this.TextPr, 0);
+				item.SetCodePointType(CODEPOINT_TYPE.LIGATURE_CONTINUE);
+				return;
+			}
+			
+			// the letter that carried the glyph was removed: draw this one on its own
+			gid = 0;
+		}
+		
+		let codePoint = item.GetCodePoint();
+		if (gid && run)
+		{
+			let codePoints = [codePoint];
+			for (let next = pos + 1, count = run.GetElementsCount(); next < count; ++next)
+			{
+				let nextItem = run.GetElement(next);
+				if (!nextItem.IsPdfText() || nextItem.GetGid() >= 0)
+					break;
+				
+				codePoints.push(nextItem.GetCodePoint());
+			}
+			
+			if (codePoints.length > 1)
+				codePoint = codePoints;
+		}
+		
 		let grapheme;
 		if (gid)
-			grapheme = AscCommon.g_oTextMeasurer.GetGraphemeByGid(gid, fontInfo.Name, fontInfo.Style, item.GetCodePoint());
+			grapheme = AscCommon.g_oTextMeasurer.GetGraphemeByGid(gid, fontInfo.Name, fontInfo.Style, codePoint);
 		else
 			grapheme = AscCommon.g_oTextMeasurer.GetGraphemeByUnicode(item.GetCodePoint(), fontInfo.Name, fontInfo.Style);
 		
@@ -272,8 +306,30 @@
 		item.SetWidth(width, this.TextPr, width);
 		
 		if (item.IsText())
-			item.SetCodePointType(AscWord.CODEPOINT_TYPE.BASE);
+			item.SetCodePointType(Array.isArray(codePoint) ? CODEPOINT_TYPE.LIGATURE : CODEPOINT_TYPE.BASE);
 	};
+	/**
+	 * Whether the PDF text item at pos follows the letter that carries its ligature glyph.
+	 */
+	function IsLigatureContinue(run, pos)
+	{
+		if (!run)
+			return false;
+		
+		for (let prev = pos - 1; prev >= 0; --prev)
+		{
+			let prevItem = run.GetElement(prev);
+			if (!prevItem.IsPdfText())
+				return false;
+			
+			let prevGid = prevItem.GetGid();
+			if (prevGid > 0)
+				return true;
+			if (prevGid === 0)
+				return false;
+		}
+		return false;
+	}
 	CParagraphTextShaper.prototype.private_HandleItem = function(oItem, nGrapheme, nWidth, nFontSize, nFontSlot, nCodePointType)
 	{
 		if (this.Temporary)
