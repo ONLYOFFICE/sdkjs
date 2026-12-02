@@ -183,6 +183,12 @@
 			return AscFonts.GetGrapheme(getSingleCodePointCalculator(codePoint));
 		},
 		
+		/**
+		 * @param {number} gid
+		 * @param {string} fontName
+		 * @param {number} fontStyle
+		 * @param {number | number[]} codePoint - one code point, or all code points of a ligature glyph
+		 */
 		GetGraphemeByGid : function(gid, fontName, fontStyle, codePoint)
 		{
 			let font = this.SetFontInternal(fontName, AscFonts.MEASURE_FONTSIZE, fontStyle);
@@ -210,6 +216,8 @@
 			fontName = font.GetFamilyName();
 			AscFonts.InitGrapheme(AscCommon.FontNameMap.GetId(fontName), fontStyle);
 			AscFonts.AddGlyphToGrapheme(gid, glyph.fAdvanceX * 64, 0, 0, 0);
+			if (Array.isArray(codePoint))
+				return AscFonts.GetGrapheme(getCodePointsCalculator(codePoint));
 			return AscFonts.GetGrapheme(getSingleCodePointCalculator(codePoint));
 		},
 
@@ -596,6 +604,13 @@
 		};
 	}
 	
+	function getCodePointsCalculator(codePoints)
+	{
+		return {
+			getCount : function() { return codePoints.length; },
+			get      : function(index) { return codePoints[index]; }
+		};
+	}
 	let singleCodePointCalculator = null;
 	function getSingleCodePointCalculator(codePoint)
 	{
