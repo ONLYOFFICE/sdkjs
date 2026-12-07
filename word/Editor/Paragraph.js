@@ -2027,7 +2027,7 @@ Paragraph.prototype.GetNumberingTextPr = function()
  * Получаем рассчитанное значение нумерации для данного параграфа
  * @returns {string}
  */
-Paragraph.prototype.GetNumberingText = function(bWithoutLvlText)
+Paragraph.prototype.GetNumberingText = function(bWithoutLvlText, bChapterNumber)
 {
 	var oParent = this.GetParent();
 	var oNumPr  = this.GetNumPr();
@@ -2039,7 +2039,7 @@ Paragraph.prototype.GetNumberingText = function(bWithoutLvlText)
 
 	var oNumbering = oParent.GetNumbering();
 	var oNumInfo   = oParent.CalculateNumberingValues(this, oNumPr);
-	return oNumbering.GetText(oNumPr.NumId, oNumPr.Lvl, oNumInfo, bWithoutLvlText, this.GetNumberingTextPr().Lang);
+	return oNumbering.GetText(oNumPr.NumId, oNumPr.Lvl, oNumInfo, bWithoutLvlText, this.GetNumberingTextPr().Lang, bChapterNumber);
 };
 /**
  * Получаем рассчитанное значение нумерации для данного параграфа вместе с суффиксом

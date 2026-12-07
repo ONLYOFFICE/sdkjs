@@ -322,10 +322,10 @@
 	 * @param [oLang] {AscCommonWord.CLang}
 	 * @returns {string}
 	 */
-	CNumbering.prototype.GetText = function(sNumId, nLvl, oNumInfo, bWithoutLastLvlText, oLang)
+	CNumbering.prototype.GetText = function(sNumId, nLvl, oNumInfo, bWithoutLastLvlText, oLang, bChapterNumber)
 	{
 		var oNum = this.GetNum(sNumId);
-		return oNum.GetText(nLvl, oNumInfo, bWithoutLastLvlText, oLang);
+		return oNum.GetText(nLvl, oNumInfo, bWithoutLastLvlText, oLang, bChapterNumber);
 	};
 	/**
 	 * Проверяем, есть ли обьекты на которые можно ссылаться
