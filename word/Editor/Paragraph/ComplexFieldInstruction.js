@@ -1141,7 +1141,7 @@ CFieldInstructionSTYLEREF.prototype.GetText = function()
 							{
 								if(oParagraph.IsNumberedNumbering())
 								{
-									sRet += oParagraph.GetNumberingText(true);
+									sRet += oParagraph.GetNumberingText(true, this.S);
 								}
 								else
 								{

@@ -722,13 +722,25 @@ CNum.prototype.GetAllFontNames = function(arrAllFonts)
  * @param [oLang] {AscCommonWord.CLang}
  * @returns {string}
  */
-CNum.prototype.GetText = function(nLvl, oNumInfo, bWithoutLastLvlText, oLang)
+CNum.prototype.GetText = function(nLvl, oNumInfo, bWithoutLastLvlText, oLang, bChapterNumber)
 {
 	var oLvl    = this.GetLvl(nLvl);
 	var arrText = oLvl.GetLvlText();
+	var nFirst = 0;
+	var nEnd = arrText.length;
+	if (bChapterNumber)
+	{
+		// STYLEREF \s keeps the numbering span, including text between number placeholders.
+		while (nFirst < nEnd && (arrText[nFirst].Type !== numbering_lvltext_Num || arrText[nFirst].Value >= oNumInfo.length))
+			++nFirst;
+		while (nEnd > nFirst && (arrText[nEnd - 1].Type !== numbering_lvltext_Num || arrText[nEnd - 1].Value >= oNumInfo.length))
+			--nEnd;
+		if (nEnd === nFirst)
+			return "0";
+	}
 
 	var sResult = "";
-	for (var Index = 0; Index < arrText.length; Index++)
+	for (var Index = nFirst; Index < nEnd; Index++)
 	{
 		switch (arrText[Index].Type)
 		{
