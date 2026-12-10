@@ -9267,7 +9267,10 @@ background-repeat: no-repeat;\
 		_renderer.IsNoDrawingEmptyPlaceholder = true;
 
 		let nativeOptions = options ? options["nativeOptions"] : undefined;
-		let pages = nativeOptions ? AscCommon.getNativePrintRanges(nativeOptions["pages"], nativeOptions["currentPage"], pagescount) : undefined;
+		// Page ranges and "current page" refer to slide numbers, so they stay correct when hidden slides are skipped
+		const pageSlides = printer ? printer.getPageSlideIndexes() : null;
+		const rangeLength = pageSlides ? logicDocument.Slides.length : pagescount;
+		let pages = nativeOptions ? AscCommon.getNativePrintRanges(nativeOptions["pages"], nativeOptions["currentPage"], rangeLength) : undefined;
 
 		var i = 0;
 		if (pageNum != -1)
@@ -9275,15 +9278,17 @@ background-repeat: no-repeat;\
 			i = pageNum;
 			pagescount = i + 1;
 		}
+		let printedCount = 0;
 		for (; i < pagescount; i++)
 		{
-			if (pages !== undefined && !pages[i])
+			if (pages !== undefined && !pages[pageSlides ? pageSlides[i] : i])
 				continue;
 			this["asc_nativePrint"](_renderer, i, options);
+			++printedCount;
 		}
-		if (printer && printer.getPagesCount() === 0)
+		if (printer && printedCount === 0)
 		{
-			// Every slide is hidden: output one blank page rather than an empty document
+			// Only hidden slides were requested: output one blank page rather than an empty document
 			const sizes = printer.getPageSizes();
 			_renderer.BeginPage(sizes.width, sizes.height);
 			_renderer.EndPage();
