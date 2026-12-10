@@ -263,6 +263,27 @@
 	PrintManager.prototype.getPagesCount = function () {
 		return this.specificPrinter.getPagesCount();
 	};
+	// Slide index behind each output page, or null if pages don't map to single slides
+	PrintManager.prototype.getPageSlideIndexes = function () {
+		const printType = this.getPrintType();
+		if (printType !== Asc.c_oAscSlidesOnPagePrintType.FullPageSlides &&
+			printType !== Asc.c_oAscSlidesOnPagePrintType.SlideWithNotes) {
+			return null;
+		}
+		const printer = this.specificPrinter;
+		const commentsPrinter = printer.isPrintComments() ? printer.getCommentsPrinter() : null;
+		const segments = printer.getSegments();
+		const result = [];
+		for (let i = 0; i < segments.length; i += 1) {
+			const slideIndex = this.presentation.Slides.indexOf(segments[i].slides[0]);
+			const pages = [];
+			segments[i].collectPages(pages, commentsPrinter);
+			for (let j = 0; j < pages.length; j += 1) {
+				result.push(slideIndex);
+			}
+		}
+		return result;
+	};
 	PrintManager.prototype.getPageSizes = function () {
 		return this.specificPrinter.getPageSizes();
 	};

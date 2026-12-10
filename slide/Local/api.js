@@ -174,6 +174,29 @@ window["DesktopOfflineAppDocumentStartSave"] = function(isSaveAs, password, isFo
 
 	if (options && options.advancedOptions)
 	{
+		if (options.advancedOptions instanceof Asc.CAscPresentationPrintOptions)
+		{
+			// Settings from the print screen: slide range, hidden slides, layout
+			let printOptions = options.advancedOptions.toJSON();
+
+			// The converter doesn't know the current or selected slides, so send them as slide numbers
+			let rangeType = options.advancedOptions.rangeOptions.asc_getRangeType();
+			let slides = null;
+			if (rangeType === Asc.c_oAscPresentationRangeType.ActiveSlide)
+				slides = [editor.getCurrentPage()];
+			else if (rangeType === Asc.c_oAscPresentationRangeType.SelectedSlides)
+				slides = editor.WordControl.Thumbnails.GetSelectedArray();
+
+			if (slides)
+			{
+				printOptions["rangeOptions"] = {
+					"rangeType" : "CustomRange",
+					"customRange" : slides.map(function(index) { return index + 1; }).join(",")
+				};
+			}
+			jsonOptions["presentationPrintOptions"] = printOptions;
+		}
+
 		let nativeOptions = options.advancedOptions.asc_getNativeOptions();
 		if (nativeOptions)
 		{
