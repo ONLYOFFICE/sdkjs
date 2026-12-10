@@ -9165,14 +9165,17 @@ background-repeat: no-repeat;\
 	{
 	};
 
+	asc_docs_api.prototype.getNativePrinterOptions = function (options)
+	{
+		if (options && options["presentationPrintOptions"]) {
+			return Asc.CAscPresentationPrintOptions.fromJSON(options["presentationPrintOptions"]);
+		}
+		return this.getRendererPrintOptions(options && options["printOptions"] && options["printOptions"]["selection"], false);
+	};
+
 	window["asc_docs_api"].prototype["asc_nativePrint"] = function(graphics, pageIndex, options)
 	{
-		let printerOptions;
-		if (options && options["presentationPrintOptions"]) {
-			printerOptions = Asc.CAscPresentationPrintOptions.fromJSON(options["presentationPrintOptions"]);
-		} else {
-			printerOptions = this.getRendererPrintOptions(options && options["printOptions"] && options["printOptions"]["selection"], true);
-		}
+		const printerOptions = this.getNativePrinterOptions(options);
 		const logicDocument = this.WordControl.m_oLogicDocument;
 		if (!logicDocument || !printerOptions) {
 			return;
@@ -9246,7 +9249,11 @@ background-repeat: no-repeat;\
 			this.watermarkDraw = null;
 		}
 
-		var pagescount = this["asc_nativePrintPagesCount"]();
+		// Count printable pages, not slides: hidden slides may be skipped
+		const logicDocument = this.WordControl.m_oLogicDocument;
+		const printerOptions = this.getNativePrinterOptions(options);
+		const printer = logicDocument && printerOptions ? new AscCommonSlide.PrintManager(logicDocument, printerOptions) : null;
+		var pagescount = printer ? printer.getPagesCount() : 0;
 		var pageNum = -1;
         if (options && options["printOptions"] && options["printOptions"]["savePage"] !== undefined && options["printOptions"]["savePage"] !== -1)
             pageNum = options["printOptions"]["savePage"];
@@ -9273,6 +9280,13 @@ background-repeat: no-repeat;\
 			if (pages !== undefined && !pages[i])
 				continue;
 			this["asc_nativePrint"](_renderer, i, options);
+		}
+		if (printer && printer.getPagesCount() === 0)
+		{
+			// Every slide is hidden: output one blank page rather than an empty document
+			const sizes = printer.getPageSizes();
+			_renderer.BeginPage(sizes.width, sizes.height);
+			_renderer.EndPage();
 		}
 
 		this.ShowParaMarks = _bOldShowMarks;
