@@ -6158,8 +6158,13 @@ background-repeat: no-repeat;\
 			let oImageObject = {};
 			oImageObject.src = sImageUrl;
 			oImageObject.Image = {};
-			oImageObject.Image.width = 50;
-			oImageObject.Image.height = 50;
+			if (sType === "localVideo" || sType === "linkVideo") {
+				oImageObject.Image.width = _image.Image.naturalWidth || _image.Image.width || 50;
+				oImageObject.Image.height = _image.Image.naturalHeight || _image.Image.height || 50;
+			} else {
+				oImageObject.Image.width = 50;
+				oImageObject.Image.height = 50;
+			}
 			if(sType === "localVideo") {
 				oImageObject.videoUrl = sLink;
 			}
