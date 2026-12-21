@@ -2858,12 +2858,13 @@ CDocument.prototype.RecalculateAllAtOnce = function(isFromStart, nPagesCount)
 	if (isFromStart)
 	{
 		this.Reset_RecalculateCache();
-		this.RecalculateWithParams({
-			Inline   : {Pos : 0, PageNum : 0},
-			Flow     : [],
-			HdrFtr   : [],
-			Drawings : {All : true, Map : {}}
-		}, true);
+
+		// A complete RecalcData: the recalculation also writes to its other fields (Tables, NumPr)
+		let recalcData = new AscCommon.RecalcData();
+		recalcData.Inline.Pos     = 0;
+		recalcData.Inline.PageNum = 0;
+		recalcData.Drawings.All   = true;
+		this.RecalculateWithParams(recalcData, true);
 	}
 	else
 	{
@@ -15201,13 +15202,10 @@ CDocument.prototype.SetUseTextShd = function(isUse)
 };
 CDocument.prototype.RecalculateFromStart = function(bUpdateStates)
 {
-	var RecalculateData = {
-		Inline   : {Pos : 0, PageNum : 0},
-		Flow     : [],
-		HdrFtr   : [],
-		Drawings : {All : true, Map : {}},
-		Tables   : []
-	};
+	var RecalculateData = new AscCommon.RecalcData();
+	RecalculateData.Inline.Pos     = 0;
+	RecalculateData.Inline.PageNum = 0;
+	RecalculateData.Drawings.All   = true;
 
 	this.Reset_RecalculateCache();
 	this.RecalculateWithParams(RecalculateData, true);
