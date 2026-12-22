@@ -3530,7 +3530,7 @@
 								this.m_oSectPr = null;
 								this.m_dHRColumnWidth = 0;
 								let oHRParagraph = oParaDrawing.Get_ParentParagraph();
-								if (oHRParagraph) {
+								if (oHRParagraph && oHRParagraph.GetParent()) {
 									let oHRSectPr = oHRParagraph.Get_SectPr();
 									if (oHRSectPr) {
 										//let hrColumnWidth = oHRParagraph.XLimit - oHRParagraph.X;
