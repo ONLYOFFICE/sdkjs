@@ -812,56 +812,58 @@ CFieldInstructionSEQ.prototype.GetText = function ()
 			return "";
 		}
 	}
-	nIndex = this.GetRestartNum();
-	if(nIndex === null)
+	aFields = [];
+	oTopDocument.GetAllSeqFieldsByType(this.Id, aFields);
+	nIndex = -1;
+	if(this.S)
 	{
-		aFields = [];
-		oTopDocument.GetAllSeqFieldsByType(this.Id, aFields);
-		nIndex = -1;
-		if(this.S)
+		nLvl = parseInt(this.S);
+		if(!isNaN(nLvl))
 		{
-			nLvl = parseInt(this.S);
-			if(!isNaN(nLvl))
+			--nLvl;
+			for(i = aFields.length - 1; i > -1; --i)
 			{
-				--nLvl;
-				for(i = aFields.length - 1; i > -1; --i)
+				oField = aFields[i];
+				if(AscCommon.isRealObject(oField) && this.ComplexField === oField)
+				{
+					break;
+				}
+			}
+			if(i > -1)
+			{
+				nCounter = i;
+				for(i = i - 1; i > -1; --i)
 				{
 					oField = aFields[i];
-					if(AscCommon.isRealObject(oField) && this.ComplexField === oField)
+					if(AscFormat.isRealNumber(oField) && oField <= nLvl)
 					{
+						aFields = aFields.splice(i + 1, nCounter - i);
 						break;
-					}
-				}
-				if(i > -1)
-				{
-					nCounter = i;
-					for(i = i - 1; i > -1; --i)
-					{
-						oField = aFields[i];
-						if(AscFormat.isRealNumber(oField) && oField <= nLvl)
-						{
-							aFields = aFields.splice(i + 1, nCounter - i);
-							break;
-						}
 					}
 				}
 			}
 		}
-		nCounter = 1;
-		for(i = 0; i < aFields.length; ++i)
+	}
+	nCounter = 0;
+	for(i = 0; i < aFields.length; ++i)
+	{
+		oField = aFields[i];
+		if(AscCommon.isRealObject(oField))
 		{
-			oField = aFields[i];
-			if(AscCommon.isRealObject(oField))
+			var oInstruction = oField.Instruction;
+			var nRestart = oInstruction ? oInstruction.GetRestartNum() : null;
+			if(nRestart !== null)
 			{
-				if(this.ComplexField === oField)
-				{
-					nIndex = nCounter;
-					break;
-				}
-				if(!(oField.Instruction && oField.Instruction.C))
-				{
-					++nCounter;
-				}
+				nCounter = nRestart;
+			}
+			else if(!(oInstruction && oInstruction.C))
+			{
+				++nCounter;
+			}
+			if(this.ComplexField === oField)
+			{
+				nIndex = nCounter;
+				break;
 			}
 		}
 	}
