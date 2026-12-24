@@ -3301,11 +3301,13 @@ background-repeat: no-repeat;\
 		var CurMatchIdx = 0;
 		var isAsync = false;
 		var oViewer;
+		var nSearchMode = (oProps && oProps.GetSearchMode) ? oProps.GetSearchMode() : 0;
 
-		if (null != this.WordControl.m_oDrawingDocument.m_oDocumentRenderer)
+		if (!nSearchMode && null != this.WordControl.m_oDrawingDocument.m_oDocumentRenderer)
 		{
 			this.WordControl.m_oDrawingDocument.m_oDocumentRenderer.SearchResults.IsSearch = true;
-			oProps.SetText(oProps.GetText().trim());
+			if (typeof oProps.GetText() === 'string')
+				oProps.SetText(oProps.GetText().trim());
 			oViewer = this.WordControl.m_oDrawingDocument.m_oDocumentRenderer;
 			isAsync = (true === oViewer.findText(oProps.GetText(), oProps.IsMatchCase(), oProps.IsWholeWords(), isNext, this.sync_setSearchCurrent)) ? true : false;
 			result = oViewer.SearchResults.Count;
@@ -3357,7 +3359,8 @@ background-repeat: no-repeat;\
 	};
 	asc_docs_api.prototype.asc_replaceText = function(oProps, replaceWith, isReplaceAll)
 	{
-		if (this.asc_GetErrorForReplaceString(replaceWith))
+		var nSearchMode = (oProps && oProps.GetSearchMode) ? oProps.GetSearchMode() : 0;
+		if (!nSearchMode && this.asc_GetErrorForReplaceString(replaceWith))
 			return false;
 
 		if (null == this.WordControl.m_oLogicDocument)
@@ -3388,6 +3391,20 @@ background-repeat: no-repeat;\
 	asc_docs_api.prototype.asc_GetErrorForReplaceString = function(sString)
 	{
 		return (new AscCommonWord.CSearchPatternEngine()).GetErrorForReplaceString(sString);
+	};
+	/**
+	 * Validate a wildcard or regular-expression search pattern.
+	 * @param {String} sPattern pattern entered by the user
+	 * @param {Number} nMode 1 - Word wildcards, 2 - regular expression
+	 * @returns {?String} localized-independent error message, or null when valid
+	 */
+	asc_docs_api.prototype.asc_ValidateSearchPattern = function(sPattern, nMode)
+	{
+		if (!nMode)
+			return null;
+		var oPattern = new AscCommonWord.CAdvancedSearchPattern();
+		oPattern.Set(sPattern, nMode, false);
+		return oPattern.GetError();
 	};
 
 	asc_docs_api.prototype._selectSearchingResults = function(bShow)

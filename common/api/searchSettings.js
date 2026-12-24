@@ -42,9 +42,10 @@
 	 */
 	function CSearchSettings()
 	{
-		this.Text      = "";
-		this.MatchCase = false;
-		this.Word      = false;
+		this.Text       = "";
+		this.MatchCase  = false;
+		this.Word       = false;
+		this.SearchMode = 0; // 0 - plain, 1 - Word wildcards, 2 - regular expression
 	}
 	CSearchSettings.prototype.GetText = function()
 	{
@@ -53,6 +54,14 @@
 	CSearchSettings.prototype.SetText = function(sValue)
 	{
 		this.Text = sValue;
+	};
+	CSearchSettings.prototype.GetSearchMode = function()
+	{
+		return this.SearchMode || 0;
+	};
+	CSearchSettings.prototype.SetSearchMode = function(nMode)
+	{
+		this.SearchMode = nMode || 0;
 	};
 	CSearchSettings.prototype.SetMatchCase = function(isMatchCase)
 	{
@@ -64,22 +73,24 @@
 	};
 	CSearchSettings.prototype.SetWholeWords = function(isWholeWords)
 	{
-		this.WholeWords = isWholeWords;
+		this.Word = isWholeWords;
 	};
 	CSearchSettings.prototype.IsWholeWords = function()
 	{
-		return this.WholeWords;
+		return this.Word;
 	};
 	//--------------------------------------------------------export----------------------------------------------------
 	window['AscCommon'] = window['AscCommon'] || {};
 	window['AscCommon'].CSearchSettings    = CSearchSettings;
 	window['AscCommon']["CSearchSettings"] = CSearchSettings;
 
-	CSearchSettings.prototype['get_Text']       = CSearchSettings.prototype.get_Text       = CSearchSettings.prototype.GetText;
-	CSearchSettings.prototype['put_Text']       = CSearchSettings.prototype.put_Text       = CSearchSettings.prototype.SetText;
-	CSearchSettings.prototype['get_MatchCase']  = CSearchSettings.prototype.get_MatchCase  = CSearchSettings.prototype.IsMatchCase;
-	CSearchSettings.prototype['put_MatchCase']  = CSearchSettings.prototype.put_MatchCase  = CSearchSettings.prototype.SetMatchCase;
-	CSearchSettings.prototype['get_WholeWords'] = CSearchSettings.prototype.get_WholeWords = CSearchSettings.prototype.IsWholeWords;
-	CSearchSettings.prototype['put_WholeWords'] = CSearchSettings.prototype.put_WholeWords = CSearchSettings.prototype.SetWholeWords;
+	CSearchSettings.prototype['get_Text']        = CSearchSettings.prototype.get_Text        = CSearchSettings.prototype.GetText;
+	CSearchSettings.prototype['put_Text']        = CSearchSettings.prototype.put_Text        = CSearchSettings.prototype.SetText;
+	CSearchSettings.prototype['get_MatchCase']   = CSearchSettings.prototype.get_MatchCase   = CSearchSettings.prototype.IsMatchCase;
+	CSearchSettings.prototype['put_MatchCase']   = CSearchSettings.prototype.put_MatchCase   = CSearchSettings.prototype.SetMatchCase;
+	CSearchSettings.prototype['get_WholeWords']  = CSearchSettings.prototype.get_WholeWords  = CSearchSettings.prototype.IsWholeWords;
+	CSearchSettings.prototype['put_WholeWords']  = CSearchSettings.prototype.put_WholeWords  = CSearchSettings.prototype.SetWholeWords;
+	CSearchSettings.prototype['get_SearchMode']  = CSearchSettings.prototype.get_SearchMode  = CSearchSettings.prototype.GetSearchMode;
+	CSearchSettings.prototype['put_SearchMode']  = CSearchSettings.prototype.put_SearchMode  = CSearchSettings.prototype.SetSearchMode;
 
 })(window);

@@ -12092,6 +12092,14 @@ ParaRun.prototype.Search = function(ParaSearch)
 		if (para_Drawing === oItem.Type)
 			oItem.Search(SearchEngine, Type);
 
+		if (ParaSearch.IsAdvanced())
+		{
+			ParaSearch.AppendElement(oItem,
+				this.GetParagraphContentPosFromObject(nPos),
+				this.GetParagraphContentPosFromObject(nPos + 1));
+			continue;
+		}
+
 		while (ParaSearch.SearchIndex > 0 && !ParaSearch.Check(ParaSearch.SearchIndex, oItem))
 		{
 			if (isWholeWords)

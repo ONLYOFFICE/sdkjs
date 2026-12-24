@@ -53,6 +53,8 @@
 		this.StartPos     = null; // Запоминаем здесь стартовую позицию поиска
 		this.SearchIndex  = 0;    // Номер символа, с которым мы проверяем совпадение
 		this.StartPosBuf  = [];
+
+		this.Stream       = [];   // used by wildcard / regexp search
 	}
 
 	CParagraphSearch.prototype.Reset = function()
@@ -61,16 +63,79 @@
 		this.SearchIndex = 0;
 		this.StartPosBuf = [];
 	};
+	CParagraphSearch.prototype.IsAdvanced = function()
+	{
+		return !!(this.SearchEngine && this.SearchEngine.IsAdvanced && this.SearchEngine.IsAdvanced());
+	};
+	CParagraphSearch.prototype.AppendElement = function(oRunItem, oStartPos, oEndPos)
+	{
+		var oUtils = AscCommonWord.AdvancedSearchUtils;
+		if (!oUtils)
+			return;
+
+		var oElement = oRunItem.ToSearchElement(this.SearchEngine);
+		if (!oElement)
+			return;
+
+		var sToken = oUtils.ElementToToken(oElement);
+		if (!sToken)
+			return;
+
+		this.Stream.push({
+			Token   : sToken,
+			Element : oElement,
+			Start   : oStartPos,
+			End     : oEndPos
+		});
+	};
+	CParagraphSearch.prototype.Finish = function()
+	{
+		if (!this.IsAdvanced() || !this.Stream.length)
+			return;
+
+		var oUtils = AscCommonWord.AdvancedSearchUtils;
+		var sText = '';
+		var arrIndexMap = [];
+		for (var i = 0; i < this.Stream.length; ++i)
+		{
+			var sToken = this.Stream[i].Token;
+			for (var k = 0; k < sToken.length; ++k)
+			{
+				arrIndexMap.push(i);
+				sText += sToken.charAt(k);
+			}
+		}
+
+		var arrMatches = this.SearchEngine.AdvancedPattern.FindAll(sText, arrIndexMap);
+		for (var m = 0; m < arrMatches.length; ++m)
+		{
+			var oMatch = arrMatches[m];
+			var oStart = this.Stream[oMatch.start];
+			var oEnd   = this.Stream[oMatch.end - 1];
+			if (!oStart || !oEnd)
+				continue;
+
+			var nId = this.SearchEngine.Add(this.Paragraph);
+			this.Paragraph.AddSearchResult(nId, oStart.Start, oEnd.End, this.Type);
+			this.SearchEngine.SetMatchData(nId, oMatch);
+		}
+	};
 	CParagraphSearch.prototype.Check = function(nIndex, oItem)
 	{
+		if (this.IsAdvanced())
+			return false;
 		return this.SearchEngine.Pattern.Check(nIndex, oItem, this.SearchEngine);
 	};
 	CParagraphSearch.prototype.GetPrefix = function(nIndex)
 	{
+		if (this.IsAdvanced())
+			return 0;
 		return this.SearchEngine.GetPrefix(nIndex);
 	};
 	CParagraphSearch.prototype.CheckSearchEnd = function()
 	{
+		if (this.IsAdvanced())
+			return false;
 		return (this.SearchIndex === this.SearchEngine.Pattern.GetLength());
 	};
 
