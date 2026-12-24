@@ -147,6 +147,11 @@
 		return null;
 	};
 
+	CSearchPatternEngine.GetSpecialElement = function(nCharCode)
+	{
+		return CSearchPatternEngine.prototype.private_GetSpecialElement(nCharCode);
+	};
+
 	//--------------------------------------------------------export----------------------------------------------------
 	window['AscCommonWord'] = window['AscCommonWord'] || {};
 	window['AscCommonWord'].CSearchPatternEngine = CSearchPatternEngine;

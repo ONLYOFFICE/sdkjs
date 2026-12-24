@@ -15443,6 +15443,8 @@ Paragraph.prototype.SearchText = function(oSearchEngine, nType)
 	{
 		this.Content[nPos].Search(oParaSearch);
 	}
+	if (oParaSearch.IsAdvanced())
+		oParaSearch.Finish();
 };
 Paragraph.prototype.GetSearchElementId = function(bNext, bCurrent)
 {

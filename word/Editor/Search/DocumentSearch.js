@@ -47,7 +47,10 @@
 		this.Text          = "";
 		this.MatchCase     = false;
 		this.Word          = false;
+		this.SearchMode    = 0;
 		this.Pattern       = new AscCommonWord.CSearchPatternEngine();
+		this.AdvancedPattern = null;
+		this.MatchData     = {};
 		this.RegExp        = null;
 
 		this.Prefix        = [];
@@ -73,10 +76,13 @@
 
 	DocumentSearch.prototype.Reset = function()
 	{
-		this.Text      = "";
-		this.MatchCase = false;
-		this.Word	   = false;
-		this.RegExp    = null;
+		this.Text        = "";
+		this.MatchCase   = false;
+		this.Word	     = false;
+		this.SearchMode  = 0;
+		this.AdvancedPattern = null;
+		this.MatchData   = {};
+		this.RegExp      = null;
 	};
 	/**
 	 * @param {AscCommon.CSearchSettings} oProps
@@ -85,7 +91,8 @@
 	{
 		return (oProps && this.Text === oProps.GetText()
 			&& this.MatchCase === oProps.IsMatchCase()
-			&& this.Word === oProps.IsWholeWords());
+			&& this.Word === oProps.IsWholeWords()
+			&& this.SearchMode === (oProps.GetSearchMode ? oProps.GetSearchMode() : 0));
 	};
 	DocumentSearch.prototype.Clear = function()
 	{
@@ -100,6 +107,7 @@
 		this.Id         = 0;
 		this.Count      = 0;
 		this.Elements   = {};
+		this.MatchData  = {};
 		this.ReplacedId = [];
 		this.CurId      = -1;
 		this.Direction  = true;
@@ -167,6 +175,10 @@
 	};
 	DocumentSearch.prototype.Replace = function(sReplaceString, Id, bRestorePos)
 	{
+		var oMatchData = this.MatchData[Id];
+		if (oMatchData && this.AdvancedPattern)
+			sReplaceString = this.AdvancedPattern.ExpandReplacement(sReplaceString, oMatchData);
+
 		this.InsertPattern.Set(sReplaceString);
 
 		var oPara = this.Elements[Id];
@@ -248,6 +260,7 @@
 
 				oPara.RemoveSearchResult(Id);
 				delete this.Elements[Id];
+				delete this.MatchData[Id];
 				this.private_AddReplacedId(Id);
 
 				if (true === bRestorePos)
@@ -330,6 +343,18 @@
 		this.Text      = oProps.GetText();
 		this.MatchCase = oProps.IsMatchCase();
 		this.Word      = oProps.IsWholeWords();
+		this.SearchMode = (oProps.GetSearchMode ? oProps.GetSearchMode() : 0);
+		this.MatchData = {};
+		this.AdvancedPattern = null;
+
+		if (this.SearchMode && AscCommonWord.CAdvancedSearchPattern)
+		{
+			this.AdvancedPattern = new AscCommonWord.CAdvancedSearchPattern();
+			this.AdvancedPattern.Set(this.Text, this.SearchMode, this.MatchCase);
+			this.Pattern.Set("");
+			this.private_CalculatePrefix();
+			return;
+		}
 		
 		if (this.Text instanceof RegExp)
 		{
@@ -345,6 +370,18 @@
 			this.private_CalculatePrefix();
 		}
 	};
+	DocumentSearch.prototype.IsAdvanced = function()
+	{
+		return !!(this.AdvancedPattern && !this.AdvancedPattern.HasError() && !this.AdvancedPattern.IsEmpty());
+	};
+	DocumentSearch.prototype.SetMatchData = function(nId, oMatch)
+	{
+		this.MatchData[nId] = oMatch;
+	};
+	DocumentSearch.prototype.GetMatchData = function(nId)
+	{
+		return this.MatchData[nId];
+	};
 	DocumentSearch.prototype.SetRegExp = function(regExp)
 	{
 		this.RegExp = null;
@@ -353,6 +390,9 @@
 	};
 	DocumentSearch.prototype.IsEmpty = function()
 	{
+		if (this.AdvancedPattern)
+			return this.AdvancedPattern.IsEmpty() || this.AdvancedPattern.HasError();
+
 		if (this.RegExp)
 			return false;
 
