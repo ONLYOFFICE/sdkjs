@@ -1137,6 +1137,19 @@ CHistory.prototype.private_UnionLastPoints = function(point1, point2)
 CHistory.prototype.Add_RecalcTableGrid = function()
 {};
 
+/**
+ * If changes were sent after undo, SavedIndex is already decreased and Set_SavedIndex isn't called for a new point.
+ * But the new point replaces the one saved by user, so UserSavedIndex must not point to it
+ */
+CHistory.prototype.CheckUserSavedIndex = function()
+{
+	if (this.Is_UserSaveMode() && null !== this.UserSavedIndex && this.Index < this.UserSavedIndex)
+	{
+		this.UserSavedIndex = this.Index;
+		this.ForceSave = true;
+	}
+};
+
 CHistory.prototype.Create_NewPoint = function(nDescription)
 {
 	if ( 0 !== this.TurnOffHistory || 0 !== this.Transaction )
@@ -1146,6 +1159,7 @@ CHistory.prototype.Create_NewPoint = function(nDescription)
 
 	if (null !== this.SavedIndex && this.Index < this.SavedIndex)
 		this.Set_SavedIndex(this.Index);
+	this.CheckUserSavedIndex();
 
 	this.CheckUnionLastPoints();
 

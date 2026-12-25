@@ -347,6 +347,7 @@ CHistory.prototype =
 
 		if (null !== this.SavedIndex && this.Index < this.SavedIndex)
             this.Set_SavedIndex(this.Index);
+		this.CheckUserSavedIndex();
 
         this.ClearAdditional();
 
@@ -904,6 +905,19 @@ CHistory.prototype =
         this.ForceSave = true;
       }
     },
+
+	/**
+	 * If changes were sent after undo, SavedIndex is already decreased and Set_SavedIndex isn't called for a new point.
+	 * But the new point replaces the one saved by user, so UserSavedIndex must not point to it
+	 */
+	CheckUserSavedIndex : function()
+	{
+		if (true === this.Is_UserSaveMode() && null !== this.UserSavedIndex && this.Index < this.UserSavedIndex)
+		{
+			this.UserSavedIndex = this.Index;
+			this.ForceSave      = true;
+		}
+	},
 
 	Have_Changes : function(IsNotUserSave)
 	{
